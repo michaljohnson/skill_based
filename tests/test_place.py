@@ -507,3 +507,24 @@ def test_success_says_the_object_is_released():
     result = _run(FakeMCP())
     assert result["success"] and result["holding"] is False
     assert "Arm at look_forward." in result["reason"]
+
+
+def _drop_xy(mcp):
+    a = next(a for n, a in mcp.calls[:_release_index(mcp)] if n == "moveit__compute_ik")
+    return a["position"][:2]
+
+
+def test_container_drop_goes_to_the_middle_of_the_seen_points():
+    pose = json.loads(json.dumps(BIN))
+    pose["middle_xy"] = {"x": 0.84, "y": 0.03}  # 26 Nov: the grasp point sat ~5 cm behind the middle
+    mcp = FakeMCP(bin_pose=pose)
+    result = _run(mcp)
+    assert result["success"], result["reason"]
+    assert _drop_xy(mcp) == pytest.approx([0.84, 0.03])
+    assert _box(mcp)["position"][:2] == pytest.approx([0.84, 0.03])
+
+
+def test_container_without_middle_keeps_the_grasp_point():
+    mcp = FakeMCP()  # an older perception server sends no middle_xy
+    _run(mcp)
+    assert _drop_xy(mcp) == pytest.approx([0.88, 0.04])

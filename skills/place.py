@@ -286,6 +286,10 @@ async def _drop(
         return max(z, support + FINGERTIP_CLEARANCE_M + FINGERTIP_OFFSET_M)
 
     if mode == "container":
+        # An open container shows its back inner wall from above: the middle of the seen points is its middle.
+        # The grasp point (near face + half the width) assumes depth = width and sits too far back in a wide bin.
+        if data.get("middle_xy"):
+            cx, cy = float(data["middle_xy"]["x"]), float(data["middle_xy"]["y"])
         drop_z = top + CONTAINER_RIM_CLEARANCE_M
         box_pos = [cx, cy, top / 2]
         box_dim = [CONTAINER_BOX_M, CONTAINER_BOX_M, top]
